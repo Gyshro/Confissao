@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Bons sonhos</title>
+<style>
+  :root{--bg:#000;--text:#eaeaea;--muted:rgba(255,255,255,0.6);--bubble:#111;--accent:rgba(255,255,255,0.08)}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial}
+  .app{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:20px 16px 32px;box-sizing:border-box}
+
+  .intro{width:100%;max-width:760px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;padding-top:12vh}
+  .intro p{font-size:20px;line-height:1.5;text-align:left;max-width:640px}
+
+  .scene{position:relative;width:100%;max-width:900px;height:64vh;margin-top:18px;border-radius:12px;overflow:hidden;background:#000}
+  .scene img{width:100%;height:100%;object-fit:cover;display:block}
+  .placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#050505,#141212);color:var(--muted);font-size:15px}
+
+  .bubble{position:absolute;left:12px;bottom:18px;max-width:78%;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);color:var(--text);padding:12px 14px;border-radius:12px;font-size:16px;line-height:1.4}
+  .bubble.small{font-size:14px;padding:8px 10px}
+
+  .eyeBtn{position:absolute;right:12px;top:12px;background:rgba(255,255,255,0.06);backdrop-filter:blur(2px);border-radius:12px;padding:10px;display:flex;align-items:center;justify-content:center;z-index:30}
+  .eyeBtn img{width:22px;height:22px;display:block}
+  .hint{position:absolute;right:12px;top:54px;color:var(--muted);font-size:13px}
+
+  .eyelid{position:absolute;left:0;right:0;height:50%;background:#000;z-index:40;transform-origin:center;transition:transform 700ms cubic-bezier(.2,.9,.2,1)}
+  .eyelid.top{top:0;transform:translateY(-100%)}
+  .eyelid.bottom{bottom:0;transform:translateY(100%)}
+  .eyelid.closed.top{transform:translateY(0)}
+  .eyelid.closed.bottom{transform:translateY(0)}
+
+  .textSheet{position:absolute;inset:0;overflow:auto;padding:22px 18px;z-index:45;color:var(--text);display:flex;flex-direction:column}
+  .typed{white-space:pre-wrap;font-size:16px;line-height:1.5}
+  .controls{margin-top:18px}
+  .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.06);color:var(--text);font-weight:600}
+
+  .bubble.topright{position:absolute;right:12px;top:16vh;left:auto;max-width:60%;background:rgba(0,0,0,0.5)}
+
+  @media (max-width:420px){.intro p{font-size:18px}.bubble{font-size:15px}.textSheet{padding:16px}.btn{padding:12px 16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="intro" id="intro">
+    <p>Você está tentando dormir e está com muito sono, inclusive teve um longo dia. Você então se encontra descansando na sua cama vendo o seu celular, e parece estar prestes a dormir sem querer.</p>
+  </div>
+
+  <div class="scene" id="scene">
+    <!-- Substitua 'imagemzinha.png' pela imagem POV que quiser -->
+    <img id="sceneImg" src="imagemzinha.png" alt="Cena" onerror="this.style.display='none'">
+    <div class="placeholder" id="ph" style="display:none">(Substitua 'imagemzinha.png' pela sua imagem em perspectiva de primeira pessoa)</div>
+
+    <div class="bubble" id="bubble1">Ain vou acabar dormindo desse jeito...</div>
+    <div class="bubble small" id="bubble2" style="display:none;left:auto;right:12px;bottom:80px">(asdmams meu deus que sono... nao consigo digita...) [aperte de novo no olho]</div>
+    <div class="bubble small" id="bubble3" style="display:none;left:12px;bottom:120px">Meu deus eu tô capotando...[aperte de novo no zoio]</div>
+    <div class="bubble small" id="bubble4" style="display:none;left:auto;right:12px;bottom:160px">Daonde está saindo isso... eu tô ficando doida? Eu tô babando... [ aperte de novo no zoio ]</div>
+
+    <div class="eyeBtn" id="eyeBtn" role="button" aria-label="Olho">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 5C7 5 3.3 8 2 12c1.3 4 5 7 10 7s8.7-3 10-7c-1.3-4-5-7-10-7z" stroke="white" stroke-opacity="0.9" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="white" stroke-opacity="0.9" stroke-width="1.2"/></svg>
+    </div>
+    <div class="hint" id="hint">Aperte no olho encima</div>
+
+    <div class="eyelid top" id="lidTop"></div>
+    <div class="eyelid bottom" id="lidBottom"></div>
+
+    <div class="textSheet" id="textSheet" style="display:none">
+      <div class="typed" id="typed"></div>
+      <div class="controls" id="controls" style="display:none">
+        <button class="btn" id="nextBtn">O que foi isso?</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="height:24px"></div>
+</div>
+
+<script>
+const eyeBtn = document.getElementById('eyeBtn');
+const lidTop = document.getElementById('lidTop');
+const lidBottom = document.getElementById('lidBottom');
+const hint = document.getElementById('hint');
+const textSheet = document.getElementById('textSheet');
+const typed = document.getElementById('typed');
+const controls = document.getElementById('controls');
+const nextBtn = document.getElementById('nextBtn');
+const bubble1 = document.getElementById('bubble1');
+const bubble2 = document.getElementById('bubble2');
+const bubble3 = document.getElementById('bubble3');
+const bubble4 = document.getElementById('bubble4');
+const sceneImg = document.getElementById('sceneImg');
+const ph = document.getElementById('ph');
+
+let audioPlayed = false;
+let state = 0;
+
+// substitua 'musique.mp3' pelo arquivo de áudio que você quiser tocar (opcional)
+const audio = new Audio('musique.mp3');
+audio.loop = false;
+
+const texts = [
+`eu sei que é repentino mas... você tinha era que ver a minha cara. no exato momento em que eu te vi pela primeira vez. tudo meio que ficou em câmera lenta, e aí eu pensava: não, é isso. tocaram as trombetas, achava que eu tava salvo e aí meu lugar no céu ficou garantido. você tinha que ver só... a sensação era de que tudo se resolveria, que não teria problema nenhum a mais me aporrinhando, que o mundo não ia nem mais me encher o saco porque? porque eu te ví. eu ví... e era e É uma coisa tão bela, tão bonita quanto o momento em que você só dorme, ficando você e o mais nada, apenas no mundo dos sonhos.
+`,
+
+`e como diria em Provérbios no versículo 31:29, há muitas mulheres virtuosas capazes no mundo, mas você supera todas elas. e seria injusto meus problemas ainda existirem, porque é essa a sensação com você aqui e é o pressentimento que tive quando te vi pela primeira vez, alguém com virtudes que eu jamais achei que encontraria e olha só você, digna de um vesículo. é como.. como se acalmasse você, em geral. me acalma de uma maneira inimaginável. e aí tudo para, e todo mundo ao meu redor me questionou se eu tava passando mal, e talvez eu REALMENTE estivesse passando mal quando te conheci kkkkkkkk. mas eu tava ocupado, te vendo, mas aí parava, passar mal na verdade era só uma reação. e aí a minha pupila dilatou um TANTO, que parecia que eu tava entorpecido. e chegaram a me perguntar que droga era essa que eu tinha tomado e bem.. ora, rs. era você. eu nem lembro quando eu parei de te ver também, porque a imagem ficava repetindo na minha memória. e aí as vezes até agora, se eu me concentrar muito bem e fechar os olhos, eu te vejo bem claro. e bem... você deveria ver a minha cara impagável quando eu te vejo.
+`,
+
+`e arrisco em dizer.. se você hipoteticamente nunca mais me ver, porque as vezes a vida tem dessa de algo acontecer ( Deus vos livre ) de qualquer coisa ocorrer e então, sumir do mundo, do que for. queria que lembrasse no além ou até mesmo aqui presente, do quanto te admiro ou de qualquer coisa que já lhe fiz. se por acaso algo ocorresse, queria que lembrasse de mim como um sonho, como se minhas manias esquisitas fosse só umas cenas de sessão da tarde, mas não esqueça que quando você se lembra de mim, eu também sinto. Na verdade você é uma constante saudades, como se deixar você em um completo esquecimento fosse quase como que uma facada contra mim mesmo.
+`,
+
+`e se eu dissesse agora que eu te amo, assim, sem engasgo, sem segundas intenções e é somente um «eu te amo» como se tivesse vazando pela minha garganta, como se não fosse possível segurar mais, sabe? como se meu amar fosse independente e quisesse dizer sozinho, sem responsabilidade minha. é um amor que age por si próprio, sem nenhum tipo de ligação comigo. quer dizer: eu não tenho nada a ver com te amar. por Deus, me tire de fato da equação é isso, esqueça sobre isso. é sobre amor. sobre amar, amar você, somente, sem querer mudar nada, sabe? sem dizer nada, sem significar nada. é um «te amo» honesto que tem como única função notificar: te notificar que eu te amo, sem necessidade de mudanças, estranhezas, caos instaurado, definição de absolutamente nada. é um «te amo» que só quer pontuar algo, sabe? fazer uma nota. eu te amo tão puramente, tão verdadeiramente, tão realisticamente real e isso é culpa sua por você ser tão especial, aos meus olhos e aos olhos de muitas pessoas.
+
+é um amor que não é nada além de amor. é um lembrete. Isso mesmo: eu queria te deixar sabendo. isso mesmo: eu tô só te amando, mas sem querer incomodar, sabe? porque imagina eu também querer incomodar... não é do meu feitio. eu tô te amando, mas deixa quieto, entendeu? deixa baixo, se possível porque eu quero que fique pra você, e só você saberá a dimensão disso. não comente com ninguém. seguirei nessa mesma quantidade do quanto eu te acho relevante e na verdade, do quanto você é relevante. sabe? sequer me responda nessa minha quase hipérbola toda sobre você e não espero respostas, nenhuma. eu até talvez não faria questão que você me ame de volta ( que infortunio seria ). mas que horrível seria amar esperando algo em troca? pois é, não, nunca e nunquinha.
+
+eu escancaro que meu amor não precisa de retribuição, se é o que pensa. entendeu? por isso segue aqui meu amor dito; é minha confissão, meu atestado, do quanto você é alguém digna de amor mesmo nos pequenos detalhes. e essa? essa é a minha confissão que nem ninguém soube da dimensão, por isso... ficará aqui nos seus sonhos e nos meus também.
+`
+];
+
+function showPlaceholderIfNoImage(){
+  const img = sceneImg;
+  img.onload = ()=>{ph.style.display='none';img.style.display='block'};
+  img.onerror = ()=>{img.style.display='none';ph.style.display='flex'};
+}
+showPlaceholderIfNoImage();
+
+function closeEyeAnimation(){
+  lidTop.classList.add('closed');
+  lidBottom.classList.add('closed');
+}
+function openEyeAnimation(){
+  lidTop.classList.remove('closed');
+  lidBottom.classList.remove('closed');
+}
+
+// digitação um pouco mais rápida: 40ms por caractere
+function typeWriter(text, target, speed=40){
+  return new Promise(resolve=>{
+    target.textContent='';
+    textSheet.scrollTop = 0;
+    textSheet.style.display='flex';
+    let i=0;
+    function step(){
+      if(i<text.length){
+        target.textContent += text.charAt(i);
+        i++;
+        textSheet.scrollTop = textSheet.scrollHeight;
+        setTimeout(step, speed);
+      }else{
+        resolve();
+      }
+    }
+    step();
+  });
+}
+
+eyeBtn.addEventListener('click', async ()=>{
+  if(!audioPlayed){
+    audioPlayed = true;
+    audio.play().catch(()=>{});
+  }
+
+  if(state === 0){
+    hint.style.display='none';
+    closeEyeAnimation();
+    await new Promise(r=>setTimeout(r,550));
+    await typeWriter(texts[0], typed, 40);
+    controls.style.display='block';
+    state = 1;
+  }else if(state === 1.5){
+    closeEyeAnimation();
+    await new Promise(r=>setTimeout(r,450));
+    await typeWriter(texts[1], typed, 40);
+    controls.style.display='block';
+    nextBtn.textContent = ":O";
+    state = 2;
+  }else if(state === 2.5){
+    closeEyeAnimation();
+    await new Promise(r=>setTimeout(r,450));
+    await typeWriter(texts[2], typed, 40);
+    controls.style.display='block';
+    nextBtn.textContent = "...";
+    state = 3;
+  }else if(state === 3.5){
+    closeEyeAnimation();
+    await new Promise(r=>setTimeout(r,450));
+    await typeWriter(texts[3], typed, 40);
+    controls.style.display='block';
+    nextBtn.textContent = 'Bons sonhos';
+    state = 4;
+  }
+});
+
+nextBtn.addEventListener('click', ()=>{
+  if(state === 1){
+    openEyeAnimation();
+    textSheet.style.display='none';
+    controls.style.display='none';
+    bubble1.style.display='none';
+    bubble2.style.display='block';
+    state = 1.5;
+  }else if(state === 2){
+    openEyeAnimation();
+    textSheet.style.display='none';
+    controls.style.display='none';
+    bubble2.style.display='none';
+    bubble3.style.display='block';
+    state = 2.5;
+  }else if(state === 3){
+    openEyeAnimation();
+    textSheet.style.display='none';
+    controls.style.display='none';
+    bubble3.style.display='none';
+    bubble4.style.display='block';
+    state = 3.5;
+  }else if(state === 4){
+    textSheet.style.display='none';
+    controls.style.display='none';
+    // final overlay message
+    const fin = document.createElement('div');
+    fin.style.position='fixed';fin.style.inset='0';fin.style.display='flex';fin.style.alignItems='center';fin.style.justifyContent='center';fin.style.zIndex='999';fin.style.background='linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0.9))';
+    const box = document.createElement('div');box.style.background='#070707';box.style.padding='22px';box.style.borderRadius='12px';box.style.boxShadow='0 8px 24px rgba(0,0,0,0.6)';box.style.color='var(--text)';box.style.maxWidth='90%';box.style.textAlign='center';box.innerText='Bons sonhos.';
+    fin.appendChild(box);document.body.appendChild(fin);
+    setTimeout(()=>{fin.style.opacity='1';},20);
+  }
+});
+
+document.addEventListener('touchstart', function preventZoom(e){if(e.touches.length>1)e.preventDefault();},{passive:false});
+</script>
+</body>
+</html>
